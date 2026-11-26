@@ -34,8 +34,11 @@ struct SonoraApp: App {
         _library = State(initialValue: library)
         _playback = State(initialValue: playback)
         WidgetPlayer.library = library
+        WidgetPlayer.localLibrary = localLibrary
         WidgetPlayer.downloads = downloads
         WidgetPlayer.playback = playback
+        WidgetPlayer.account = account
+        WidgetPlayer.poTokenMinter = poTokenMinter
     }
 
     var body: some Scene {

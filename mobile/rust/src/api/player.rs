@@ -106,9 +106,15 @@ pub async fn start(
 pub async fn search(query: String) -> Result<Vec<TrackItem>> {
     let api = {
         let core = core().lock().map_err(|_| anyhow!("core poisoned"))?;
-        core.as_ref().context("engine not started")?.session.api.clone()
+        core.as_ref()
+            .context("engine not started")?
+            .session
+            .api
+            .clone()
     };
-    let tracks = runtime().spawn(async move { api.search(&query).await }).await??;
+    let tracks = runtime()
+        .spawn(async move { api.search(&query).await })
+        .await??;
     Ok(tracks
         .into_iter()
         .filter_map(|track| {

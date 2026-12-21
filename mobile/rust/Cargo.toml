@@ -1,0 +1,19 @@
+[package]
+name = "sonora_mobile"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+anyhow.workspace = true
+flutter_rust_bridge = "=2.13.0"
+log.workspace = true
+music = { workspace = true, features = ["bundled-sqlite"] }
+tokio = { workspace = true, features = ["rt-multi-thread"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

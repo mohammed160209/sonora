@@ -17,3 +17,7 @@ tokio = { workspace = true, features = ["rt-multi-thread"] }
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
+
+# ytmusic's JavaScript engine ships no prebuilt bindings for phone targets; generate them.
+[target.'cfg(any(target_os = "ios", target_os = "android"))'.dependencies]
+rquickjs = { version = "0.12", features = ["bindgen"] }

@@ -20,6 +20,8 @@ A new Flutter FFI plugin project.
   s.source           = { :path => '.' }
   s.source_files = 'Classes/**/*'
   s.dependency 'Flutter'
+  # The desktop audio engine (cpal) plays through these.
+  s.frameworks = 'AVFoundation', 'AudioToolbox', 'CoreAudio'
   s.platform = :ios, '11.0'
 
   # Flutter.framework does not contain a i386 slice.

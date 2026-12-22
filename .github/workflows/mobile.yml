@@ -77,7 +77,11 @@ jobs:
           "$RUNNER_TEMP/flutter/bin/flutter" --version
       - name: Build the Android app
         working-directory: mobile
-        run: flutter build apk --release --target-platform android-arm64
+        run: |
+          # bindgen must parse the NDK's headers, not the runner's.
+          sysroot="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
+          export BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android="--sysroot=$sysroot --target=aarch64-linux-android24"
+          flutter build apk --release --target-platform android-arm64
       - uses: actions/upload-artifact@v4
         with:
           name: Sonora-Android

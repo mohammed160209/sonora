@@ -12,7 +12,8 @@ crate-type = ["cdylib", "staticlib"]
 anyhow.workspace = true
 flutter_rust_bridge = "=2.13.0"
 log.workspace = true
-music = { workspace = true, features = ["bundled-sqlite"] }
+music.workspace = true
+youtube.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread"] }
 
 [lints.rust]

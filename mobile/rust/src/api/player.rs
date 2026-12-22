@@ -8,8 +8,8 @@ use anyhow::{Context as _, Result, anyhow};
 use flutter_rust_bridge::frb;
 use music::equalizer::{Curve, EqualizerWriter, Preamp};
 use music::{
-    Analyzer, Meter, MusicProvider as _, PlaybackConfig, PlaybackEvent, Player, ProviderSession,
-    Quality, Transcode,
+    Analyzer, Ask, Meter, MusicProvider as _, PlaybackConfig, PlaybackEvent, Player,
+    ProviderSession, Quality, TrackId, Tuning,
 };
 
 use crate::frb_generated::StreamSink;
@@ -59,7 +59,7 @@ pub async fn start(
     }
     runtime()
         .spawn(async move {
-            let provider = music::youtube::YouTubeProvider::new();
+            let provider = youtube::YouTubeProvider::new();
             let session = match provider.restore().await? {
                 Some(session) => session,
                 None => {
@@ -70,15 +70,19 @@ pub async fn start(
                 }
             };
             let curve = Curve::new(Preamp::Auto, Vec::new()).map_err(|_| anyhow!("flat curve"))?;
-            let equalizer = EqualizerWriter::new(false, curve);
+            let equalizer = EqualizerWriter::new(false, false, curve);
             let config = PlaybackConfig {
-                normalisation: true,
-                gapless: true,
+                tuning: Tuning {
+                    normalisation: true,
+                    gapless: true,
+                    ask: Ask {
+                        quality: Quality::High,
+                        ..Ask::default()
+                    },
+                },
                 position_interval: Duration::from_millis(250),
                 gain: 1.0,
                 equalizer: equalizer.reader(),
-                transcode: Transcode::default(),
-                quality: Quality::High,
                 meter: Meter::default(),
                 analyzer: Analyzer::default(),
                 vault: None,
@@ -119,19 +123,19 @@ pub async fn search(query: String) -> Result<Vec<TrackItem>> {
         .into_iter()
         .filter_map(|track| {
             Some(TrackItem {
-                id: track.id?,
+                id: track.id?.into_provider()?,
                 title: track.name,
-                artist: track.artists,
-                album: track.album,
+                artist: track.artists.to_string(),
+                album: track.album.to_string(),
                 duration_ms: track.duration.as_millis() as u64,
-                cover: track.cover,
+                cover: track.cover.map(|cover| cover.to_string()),
             })
         })
         .collect())
 }
 
 pub fn play_track(id: String) -> Result<()> {
-    with_player(|player| player.load(&id, Duration::ZERO, false))
+    with_player(|player| player.load(&TrackId::Provider(id), Duration::ZERO, false))
 }
 
 pub fn pause() -> Result<()> {
@@ -182,25 +186,25 @@ fn with_player(act: impl FnOnce(&dyn Player) -> Result<()>) -> Result<()> {
 }
 
 fn flatten(event: &PlaybackEvent) -> EngineEvent {
-    let (kind, at) = match event {
-        PlaybackEvent::Loading { at, .. } => ("loading", *at),
-        PlaybackEvent::Playing { at, .. } => ("playing", *at),
-        PlaybackEvent::Paused { at, .. } => ("paused", *at),
-        PlaybackEvent::Position { at, .. } => ("position", *at),
-        PlaybackEvent::Seeked { at, .. } => ("seeked", *at),
-        PlaybackEvent::Length { duration, .. } => ("length", *duration),
-        PlaybackEvent::Downloaded { .. } => ("downloaded", Duration::ZERO),
-        PlaybackEvent::Ended { .. } => ("ended", Duration::ZERO),
-        PlaybackEvent::Unavailable { .. } => ("unavailable", Duration::ZERO),
-        PlaybackEvent::Throttled { .. } => ("throttled", Duration::ZERO),
-        PlaybackEvent::Refused => ("refused", Duration::ZERO),
-        PlaybackEvent::Gated => ("gated", Duration::ZERO),
-        PlaybackEvent::OutputChanged => ("output-changed", Duration::ZERO),
-        PlaybackEvent::Signal { .. } => ("signal", Duration::ZERO),
+    let at = match event {
+        PlaybackEvent::Loading { at, .. }
+        | PlaybackEvent::Playing { at, .. }
+        | PlaybackEvent::Paused { at, .. }
+        | PlaybackEvent::Position { at, .. }
+        | PlaybackEvent::Seeked { at, .. } => *at,
+        PlaybackEvent::Length { duration, .. } => *duration,
+        _ => Duration::ZERO,
     };
+    // The variant name, lowercased: "loading", "playing", "gated" and so on.
+    let debug = format!("{event:?}");
+    let kind = debug
+        .split(|c: char| !c.is_alphanumeric())
+        .next()
+        .unwrap_or_default()
+        .to_lowercase();
     EngineEvent {
-        kind: kind.to_string(),
-        track_id: event.id().map(str::to_string),
+        kind,
+        track_id: event.id().map(ToString::to_string),
         position_ms: at.as_millis() as u64,
     }
 }

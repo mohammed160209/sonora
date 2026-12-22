@@ -35,13 +35,12 @@ jobs:
           DEVELOPER_DIR="$xcode/Contents/Developer" xcodebuild -version
       - name: Install the Rust iOS target
         run: rustup target add aarch64-apple-ios
-      - uses: Swatinem/rust-cache@v2
-        with:
-          cache-on-failure: true
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 -b stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" --disable-analytics
+          "$RUNNER_TEMP/flutter/bin/flutter" --version
       - name: Build the iPhone app without signing
         working-directory: mobile
         run: flutter build ios --release --no-codesign
@@ -70,13 +69,12 @@ jobs:
           java-version: '17'
       - name: Install the Rust Android target
         run: rustup target add aarch64-linux-android
-      - uses: Swatinem/rust-cache@v2
-        with:
-          cache-on-failure: true
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 -b stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" --disable-analytics
+          "$RUNNER_TEMP/flutter/bin/flutter" --version
       - name: Build the Android app
         working-directory: mobile
         run: flutter build apk --release --target-platform android-arm64

@@ -11,3 +11,5 @@ flutter build linux --debug
 ```
 
 CI (`.github/workflows/mobile.yml`) builds the unsigned IPA and the Android APK.
+
+Install the IPA from the `Sonora-iPhone-unsigned` artifact with a sideloading tool such as iLoader.
